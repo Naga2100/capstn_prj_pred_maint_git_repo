@@ -12,27 +12,35 @@ st.write("""
 This application predicts whether an engine requires maintenance or is operating normally based on the sensor data.
 """)
 
-engine_rpm = st.number_input("Engine rpm", 773, 883, 797)
-lub_oil_pres = st.number_input("Lub oil pressure", 3.196, 2.403, 3.369)
-fule_pres = st.number_input("Fuel pressure", 7.746, 7.643, 6.057)
-coolant_pres = st.number_input("Coolant pressure", 4.534, 1.195, 1.722)
-lub_oil_temp = st.number_input("lub oil temp", 75.854, 76.752, 74.296)
-coolant_temp = st.number_input("Coolant temp", 86.374, 78.963, 75.222)
+# Streamlit number_input signature: label, min_value, max_value, value (default)
+engine_rpm = st.number_input("Engine rpm", min_value=0, max_value=3000, value=797)
+lub_oil_pres = st.number_input("Lub oil pressure", min_value=0.0, max_value=10.0, value=3.30)
+fule_pres = st.number_input("Fuel pressure", min_value=0.0, max_value=25.0, value=6.65)
+coolant_pres = st.number_input("Coolant pressure", min_value=0.0, max_value=10.0, value=2.33)
+lub_oil_temp = st.number_input("lub oil temp", min_value=50.0, max_value=110.0, value=77.6)
+coolant_temp = st.number_input("Coolant temp", min_value=50.0, max_value=210.0, value=78.4)
 
+# Map columns to match the model training format
+# Note: The model expects the exact column order and names as the training features:
+# ['Engine rpm', 'Lub oil pressure', 'Fuel pressure', 'Coolant pressure', 'lub oil temp', 'Coolant temp']
 input_data = pd.DataFrame([{
-    "Enginerpm": engine_rpm,
-    "LubOilPressure": lub_oil_pres,
-    "FuelPressure": fule_pres,
-    "CoolantPressure": coolant_pres,
-    "LubOilTemperature": lub_oil_temp,
-    "CoolantTemperature": coolant_temp
+    "Engine rpm": engine_rpm,
+    "Lub oil pressure": lub_oil_pres,
+    "Fuel pressure": fule_pres,
+    "Coolant pressure": coolant_pres,
+    "lub oil temp": lub_oil_temp,
+    "Coolant temp": coolant_temp
 }])
 
 if st.button("Predict Engine Condition"):
-    prediction = model.predict(input_data)[0]
-    result = "Operating normally" if prediction == 1 else "Requires maintenance"
+    # Get raw probabilities or class predictions
+    proba = model.predict_proba(input_data)[:, 1][0]
+    # Use the same custom 0.45 classification threshold defined during training
+    prediction = 1 if proba >= 0.45 else 0
+    
+    # In the dataset Engine Condition: 1 = Faulty/Requires Maintenance, 0 = Healthy/Normal
     st.subheader("Prediction Result:")
     if prediction == 1:
-        st.success(f"The model predicts: **{result}**")
+        st.warning("The model predicts: **Requires maintenance** (Failure Risk detected)")
     else:
-        st.warning(f"The model predicts: **{result}**")
+        st.success("The model predicts: **Operating normally** (Healthy state)")
