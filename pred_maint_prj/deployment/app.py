@@ -37,7 +37,7 @@ if st.button("Predict Engine Condition"):
     proba = model.predict_proba(input_data)[:, 1][0]
     # Use the same custom 0.45 classification threshold defined during training
     prediction = 1 if proba >= 0.45 else 0
-    
+
     # In the dataset Engine Condition: 1 = Faulty/Requires Maintenance, 0 = Healthy/Normal
     st.subheader("Prediction Result:")
     if prediction == 1:
